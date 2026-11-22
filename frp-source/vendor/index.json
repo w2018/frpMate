@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-11-22T20:00:15",
+  "artifacts": [
+    {
+      "version": "v0.53.2",
+      "tag": "v53",
+      "abi": "arm64-v8a",
+      "zip": "v0.53.2/arm64-v8a.zip",
+      "bytes": 5387394,
+      "sha256": "189d948ec6ff6dbc201db738f4352ec13448a815f7fda035bf043c109ee8a18e",
+      "builtAt": "11/22/2026 20:00:15",
+      "files": [
+        "libfrp_jni_v53.so",
+        "libfrpc_core_v53.so"
+      ]
+    },
+    {
+      "version": "v0.72.0",
+      "tag": "v72",
+      "abi": "arm64-v8a",
+      "zip": "v0.72.0/arm64-v8a.zip",
+      "bytes": 5967138,
+      "sha256": "51e2f6ccda9aff63dac64c4ff35692fcf0628fc3cd751de183b4ff4ebd0415f7",
+      "builtAt": "11/22/2026 20:00:07",
+      "files": [
+        "libfrp_jni_v72.so",
+        "libfrpc_core_v72.so"
+      ]
+    }
+  ]
+}

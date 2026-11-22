@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">FrpMate</string>
+    <string name="notif_channel_conn">连接状态</string>
+    <string name="notif_channel_conn_desc">显示 frpc 连接状态与快捷操作</string>
+</resources>

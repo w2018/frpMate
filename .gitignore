@@ -1,0 +1,30 @@
+# ===== frp 上游源码与编译产物：源码不入库，vendor 内核包入库 =====
+/frp-source/*/
+!/frp-source/bridge/
+!/frp-source/vendor/
+
+# ===== 临时文件（临时脚本/日志/配置，按 版本变更记录.md 约定）=====
+/tmp/
+
+# ===== Android / Gradle 构建产物 =====
+*.apk
+*.aab
+*.so
+/build/
+/app/build/
+.gradle/
+local.properties
+.idea/
+.DS_Store
+.kotlin/
+
+# ===== 密钥材料：只留在本机与 CI secret，绝不入库 =====
+/frpmate-release.jks
+*.keystore
+keystore-password*
+*.p12
+
+# 设计稿与内部文档仅本地保留
+/design/
+/doc/*.md
+!/doc/版本变更记录.md

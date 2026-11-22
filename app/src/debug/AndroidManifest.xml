@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅 debug 构建：允许 adb shell 直接拉起前台服务，便于锁屏状态下做端到端联调。
+     该覆盖不会进入 release 包（release 不含 src/debug 源集）。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <service
+            android:name=".service.FrpcService"
+            android:exported="true"
+            tools:replace="android:exported" />
+    </application>
+
+</manifest>
