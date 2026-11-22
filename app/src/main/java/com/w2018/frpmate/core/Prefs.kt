@@ -26,6 +26,16 @@ object Prefs {
         if (!sp.contains("power_tier") && sp.getBoolean("power_save", false)) {
             sp.edit().putBoolean("tier_auto", true).apply()
         }
+        // 日志页默认筛选调整：旧默认是「精简 + 换行」开启，新默认只保留等级「全部」。
+        // 做一次性迁移，让已安装用户也切到新默认；之后用户手动改动仍会被记住。
+        if (!sp.contains("logs_default_v3")) {
+            sp.edit()
+                .putBoolean("log_compact", false)
+                .putBoolean("log_wrap", false)
+                .putBoolean("log_desc", false)
+                .putBoolean("logs_default_v3", true)
+                .apply()
+        }
     }
 
     /** 清空内存缓存，让后续读取重新从 SharedPreferences 取值（恢复旧版整包 xml 后用）。 */
@@ -162,20 +172,20 @@ object Prefs {
         get() = b("dark_theme", false).value
         set(v) { b("dark_theme", false).value = v; sp.edit().putBoolean("dark_theme", v).apply() }
 
-    /** 日志页：长行是否自动换行（默认不换行，按单行省略显示更整齐）。 */
+    /** 日志页：长行是否自动换行（默认关闭=单行显示，需横向拖动查看超出部分）。 */
     var logWrap: Boolean
-        get() = b("log_wrap", true).value
-        set(v) { b("log_wrap", true).value = v; sp.edit().putBoolean("log_wrap", v).apply() }
+        get() = b("log_wrap", false).value
+        set(v) { b("log_wrap", false).value = v; sp.edit().putBoolean("log_wrap", v).apply() }
 
-    /** 日志页：精简模式（隐藏源码位置与运行 ID 等噪声，默认开启）。 */
+    /** 日志页：精简模式（隐藏源码位置与运行 ID 等噪声，默认关闭=显示完整日志）。 */
     var logCompact: Boolean
-        get() = b("log_compact", true).value
-        set(v) { b("log_compact", true).value = v; sp.edit().putBoolean("log_compact", v).apply() }
+        get() = b("log_compact", false).value
+        set(v) { b("log_compact", false).value = v; sp.edit().putBoolean("log_compact", v).apply() }
 
-    /** 日志页：倒序显示（最新在最上，默认开启；关闭则按时间正序）。 */
+    /** 日志页：倒序显示（最新在最上）。默认关闭=按时间正序（与截图一致的「全部」以外全灰默认）。 */
     var logDesc: Boolean
-        get() = b("log_desc", true).value
-        set(v) { b("log_desc", true).value = v; sp.edit().putBoolean("log_desc", v).apply() }
+        get() = b("log_desc", false).value
+        set(v) { b("log_desc", false).value = v; sp.edit().putBoolean("log_desc", v).apply() }
 
     // ---------- 合规 / 更新 / 通知细节 ----------
     /** 首次使用必须同意隐私政策与免责声明后才能进入主界面。 */

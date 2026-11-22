@@ -85,11 +85,15 @@ fun McpScreen(onBack: () -> Unit) {
     var client by remember { mutableStateOf("claude") }
     var tick by remember { mutableStateOf(0) }
 
-    val running = McpHttpServer.isRunning()
+    // tick 是轮询心跳：必须在这里读它，Compose 才会订阅并在心跳后重组。
+    // 之前只写 tick++、从不读取，导致开启/关闭/重启后状态卡和开关一直停在旧状态。
+    val running = remember(tick) { McpHttpServer.isRunning() }
     // 监听线程是纯 JVM 线程，运行状态不是 Compose 可观察的：这里 1.5s 轮询一次刷新界面
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(1500)
+            // 服务可能被其它入口（启动时自启、系统回收后重启）改变，同步一次开关意图
+            if (Prefs.mcpEnabled != enabled) enabled = Prefs.mcpEnabled
             tick++
         }
     }

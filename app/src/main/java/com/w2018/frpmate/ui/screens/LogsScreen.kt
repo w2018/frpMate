@@ -193,13 +193,13 @@ fun LogsScreen() {
                 Ui.toast(if (wrap) "日志已切换为自动换行" else "日志已切换为单行显示")
             }
             Spacer(Modifier.width(7.dp))
-            // 恢复默认筛选（初始状态）：精简开 / 倒序开 / 换行开 / 级别全部
+            // 恢复默认筛选（初始状态）：只保留等级筛选「全部」，精简 / 换行 / 倒序 全部关闭
             FrpChip("↺ 默认", false) {
-                compact = true; Prefs.logCompact = true
-                desc = true; Prefs.logDesc = true
-                wrap = true; Prefs.logWrap = true
+                compact = false; Prefs.logCompact = false
+                desc = false; Prefs.logDesc = false
+                wrap = false; Prefs.logWrap = false
                 level = "全部"
-                Ui.toast("已恢复日志默认筛选：精简·倒序·换行 开，级别 全部")
+                Ui.toast("已恢复日志默认：仅「全部」，其余全部关闭")
             }
             Spacer(Modifier.width(8.dp))
             Text(
@@ -285,7 +285,7 @@ fun LogsScreen() {
                                 }
                                 Spacer(Modifier.width(7.dp))
                                 Text(
-                                    highlightLog(withPortHint(line.msg, compact), p),
+                                    highlightLog(withPortHint(line.msg), p),
                                     fontSize = 10.5f.sp,
                                     fontFamily = MonoFamily,
                                     color = p.logTx,
@@ -363,30 +363,37 @@ fun LogsScreen() {
 
 /** 精简模式的端口映射提示：代理启动成功时，补上这台代理实际映射到的远端端口/域名。 */
 /** 精简模式下把「代理启动成功」补上实际映射的远端端口/域名，直接在正文里可见。 */
-private fun withPortHint(msg: String, compact: Boolean): String {
-    if (!compact) return msg
+private fun withPortHint(msg: String): String {
+    // 代理名可能是「[服务器名] [代理名] start proxy success」这种前后带前缀的行，
+    // 也可能代理名里含 emoji/中文，所以不能死抠首字符，统一取「start proxy success」前最近的一个 [xxx]。
     val name = PORT_RE.find(msg)?.groupValues?.get(1) ?: return msg
     val cfg = ConfigStore.proxies.firstOrNull { it.name == name } ?: return msg
-    // 映射关系一目了然：TCP/UDP 显示「本地端口 → 远程端口」；
-    // HTTP/HTTPS/TCPMUX 显示域名（本地端口仍给出来）；STCP/XTCP 显示访问方使用的 serverName。
     val local = cfg.localPort
-    val hint = when {
+    val remote = cfg.remotePort
+    val label = when {
+        // TCP/UDP 等走端口映射的类型
+        remote > 0 && cfg.customDomains.isBlank() -> {
+            val l = if (local > 0) local.toString() else "?"
+            "Port「$l → $remote」"
+        }
+        // HTTP/HTTPS/TCPMUX 等走域名的类型
         cfg.customDomains.isNotBlank() -> {
             val d = cfg.customDomains.split(",").first().trim()
-            if (local > 0) "$d  ($local → $d)" else d
+            if (local > 0) "Domain「$d」 Port「$local」" else "Domain「$d」"
         }
-        cfg.remotePort > 0 && local > 0 -> "$local → ${cfg.remotePort}"
-        cfg.remotePort > 0 -> "→ ${cfg.remotePort}"
-        cfg.subdomain.isNotBlank() -> "${cfg.subdomain}.frps  ($local)"
+        cfg.subdomain.isNotBlank() -> {
+            val d = "${cfg.subdomain}.frps"
+            if (local > 0) "Domain「$d」 Port「$local」" else "Domain「$d」"
+        }
+        // STCP/XTCP/SUDP：对端靠 serverName 访问
         cfg.type == "stcp" || cfg.type == "xtcp" || cfg.type == "sudp" ->
-            if (local > 0) "本地 $local → 访问方 serverName=${cfg.name}" else "访问方 serverName=${cfg.name}"
-        local > 0 -> "本地 $local"
+            if (local > 0) "Port「$local」 ServerName「${cfg.name}」" else "ServerName「${cfg.name}」"
+        local > 0 -> "Port「$local」"
         else -> return msg
     }
-    return "$msg   $hint"
+    return "$msg   $label"
 }
-
-private val PORT_RE = Regex("""^\[([\w.@-]+)\]\s+start proxy success""")
+private val PORT_RE = Regex("""\[([^\[\]]+)\][^\[\]]*?start proxy success""")
 
 private fun levelLabel(lv: String): String = when (lv) {
     "I" -> "INFO"
