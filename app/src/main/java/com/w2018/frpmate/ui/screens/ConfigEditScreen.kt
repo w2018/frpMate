@@ -327,20 +327,16 @@ fun ConfigEditScreen(
                                         else -> p.err
                                     }
                                     Column(Modifier.padding(top = 7.dp)) {
-                                        Text(
-                                            "✓ 平均延时 ${r.latencyMs} ms · ${r.host}:${s.serverPort}",
-                                            fontSize = 11.sp,
-                                            color = latColor,
-                                        )
                                         Row {
-                                            Text("下载 ", fontSize = 11.sp, color = p.muted2)
+                                            Text("✓ ", fontSize = 11.sp, color = p.ok)
+                                            Text("${r.latencyMs} ms", fontSize = 11.sp, color = latColor)
+                                            Text(" · 下载 ", fontSize = 11.sp, color = p.muted2)
                                             Text(
                                                 com.w2018.frpmate.core.SpeedTest.rateText(r.downBps),
                                                 fontSize = 11.sp,
                                                 color = rateColor(r.downBps),
                                             )
-                                            Spacer(Modifier.width(16.dp))
-                                            Text("上传 ", fontSize = 11.sp, color = p.muted2)
+                                            Text(" · 上传 ", fontSize = 11.sp, color = p.muted2)
                                             Text(
                                                 com.w2018.frpmate.core.SpeedTest.rateText(r.upBps),
                                                 fontSize = 11.sp,
@@ -348,7 +344,7 @@ fun ConfigEditScreen(
                                             )
                                         }
                                         Text(
-                                            "经 frps 公网回环测速 · 代理 ${r.proxyName} → ${r.host}:${r.remotePort}",
+                                            "代理 ${r.proxyName} → ${r.host}:${r.remotePort}",
                                             fontSize = 10.sp,
                                             color = p.muted2,
                                         )
@@ -356,7 +352,7 @@ fun ConfigEditScreen(
                                 }
                             }
                             Text(
-                                "网络测速：挑一个 tcp 代理（本地端口空闲），临时在本地起测速服务，经 frps 公网回环下载 / 上传 1MB 测延时与上下行；需该代理能在 frps 上 start proxy success，测完自动关闭临时服务。",
+                                "经 frps 公网回环测速，测完自动关闭。",
                                 fontSize = 10.5f.sp,
                                 color = p.muted2,
                                 modifier = Modifier.padding(top = 4.dp),
