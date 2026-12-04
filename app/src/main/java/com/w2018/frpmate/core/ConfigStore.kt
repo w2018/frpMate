@@ -413,7 +413,13 @@ object ConfigStore {
         }
     }
 
-    fun toToml(s: ServerCfg, baseDir: File? = null, includeProxies: Boolean = true): String {
+    fun toToml(
+        s: ServerCfg,
+        baseDir: File? = null,
+        includeProxies: Boolean = true,
+        proxyOverride: List<ProxyCfg>? = null,
+        skipVisitors: Boolean = false,
+    ): String {
         val sb = StringBuilder()
         sb.append("# 由 frpmate 生成 · 内核 ").append(s.kernelVersion).append('\n')
         sb.kv("serverAddr", s.serverAddr.ifBlank { "127.0.0.1" })
@@ -487,7 +493,7 @@ object ConfigStore {
         sb.append('\n')
         sb.custom(s.customParams)
 
-        if (includeProxies) proxiesFor(s).forEach { p ->
+        if (includeProxies) (proxyOverride ?: proxiesFor(s)).forEach { p ->
             sb.append('\n').append("[[proxies]]\n")
             sb.kv("name", p.name)
             sb.append("type = ").append(tomlStr(p.type)).append('\n')
@@ -539,7 +545,7 @@ object ConfigStore {
             sb.custom(p.customParams)
         }
 
-        if (includeProxies) s.visitors.filter { it.enabled }.forEach { v ->
+        if (includeProxies && !skipVisitors) s.visitors.filter { it.enabled }.forEach { v ->
             sb.append('\n').append("[[visitors]]\n")
             sb.kv("name", v.name)
             sb.append("type = ").append(tomlStr(v.type)).append('\n')

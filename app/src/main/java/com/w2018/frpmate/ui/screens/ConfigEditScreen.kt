@@ -82,7 +82,7 @@ fun ConfigEditScreen(
     var kernelVer by remember { mutableStateOf(s.kernelVersion) }
     val scope = rememberCoroutineScope()
     var testing by remember { mutableStateOf(false) }
-    var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var speedResult by remember { mutableStateOf<com.w2018.frpmate.core.SpeedResult?>(null) }
     var importReport by remember { mutableStateOf<com.w2018.frpmate.core.ImportReport?>(null) }
     var editOpen by remember { mutableStateOf(false) }
     var editText by remember { mutableStateOf("") }
@@ -277,9 +277,9 @@ fun ConfigEditScreen(
                             FieldLabel("服务器端口 serverPort")
                             FrpInput(port, { port = it }, keyboardType = KeyboardType.Number)
                             Spacer(Modifier.height(10.dp))
-                            // 连接检测：用完整鉴权（token/oidc/TLS 等）但不带任何代理，真实登录一次 frps
+                            // 网络测速：经 frps 公网回环测「延时 + 上下行」，替换原「检测连接」
                             FrpButton(
-                                if (testing) "检测中…（真实登录约 10 秒）" else "🔌 检测连接",
+                                if (testing) "测速中…（延时 / 上下行，约 10–20 秒）" else "📶 网络测速",
                                 onClick = {
                                     val host = addr.trim()
                                     val pnum = port.toIntOrNull() ?: 0
@@ -289,29 +289,74 @@ fun ConfigEditScreen(
                                         Ui.toast("端口无效（1-65535）")
                                     } else if (!testing) {
                                         testing = true
-                                        testResult = null
+                                        speedResult = null
                                         s.serverAddr = host
                                         s.serverPort = pnum
+                                        persist()
                                         scope.launch {
-                                            val r = AppState.probeServer(s)
+                                            val r = com.w2018.frpmate.core.SpeedTest.run(ctx, s)
                                             testing = false
-                                            testResult = r
-                                            Ui.toast(r.second)
+                                            speedResult = r
+                                            if (!r.ok) Ui.toast(r.error ?: "测速失败")
                                         }
                                     }
                                 },
                                 primary = false,
                             )
-                            testResult?.let { (ok, msg) ->
-                                Text(
-                                    msg,
-                                    fontSize = 11.sp,
-                                    color = if (ok) p.ok else p.err,
-                                    modifier = Modifier.padding(top = 7.dp),
-                                )
+                            speedResult?.let { r ->
+                                if (!r.ok) {
+                                    val lat = if (r.latencyMs >= 0) "（平均延时 ${r.latencyMs} ms）" else ""
+                                    Text(
+                                        "✕ " + (r.error ?: "测速失败") + lat,
+                                        fontSize = 11.sp,
+                                        color = p.err,
+                                        modifier = Modifier.padding(top = 7.dp),
+                                    )
+                                } else {
+                                    val rateColor = { bps: Double ->
+                                        when {
+                                            bps <= 0 -> p.err
+                                            bps >= 2 * 1024 * 1024 -> p.ok
+                                            bps >= 500 * 1024 -> p.warn
+                                            else -> p.err
+                                        }
+                                    }
+                                    val latColor = when {
+                                        r.latencyMs <= 60 -> p.ok
+                                        r.latencyMs <= 150 -> p.warn
+                                        else -> p.err
+                                    }
+                                    Column(Modifier.padding(top = 7.dp)) {
+                                        Text(
+                                            "✓ 平均延时 ${r.latencyMs} ms · ${r.host}:${s.serverPort}",
+                                            fontSize = 11.sp,
+                                            color = latColor,
+                                        )
+                                        Row {
+                                            Text("下载 ", fontSize = 11.sp, color = p.muted2)
+                                            Text(
+                                                com.w2018.frpmate.core.SpeedTest.rateText(r.downBps),
+                                                fontSize = 11.sp,
+                                                color = rateColor(r.downBps),
+                                            )
+                                            Spacer(Modifier.width(16.dp))
+                                            Text("上传 ", fontSize = 11.sp, color = p.muted2)
+                                            Text(
+                                                com.w2018.frpmate.core.SpeedTest.rateText(r.upBps),
+                                                fontSize = 11.sp,
+                                                color = rateColor(r.upBps),
+                                            )
+                                        }
+                                        Text(
+                                            "经 frps 公网回环测速 · 代理 ${r.proxyName} → ${r.host}:${r.remotePort}",
+                                            fontSize = 10.sp,
+                                            color = p.muted2,
+                                        )
+                                    }
+                                }
                             }
                             Text(
-                                "会带完整鉴权与传输参数（token/oidc/TLS 等）真实登录一次服务器，但不带任何代理；判定以日志出现 login to server success 为准。若当前是导入的原始配置，检测使用原始文本。",
+                                "网络测速：挑一个 tcp 代理（本地端口空闲），临时在本地起测速服务，经 frps 公网回环下载 / 上传 1MB 测延时与上下行；需该代理能在 frps 上 start proxy success，测完自动关闭临时服务。",
                                 fontSize = 10.5f.sp,
                                 color = p.muted2,
                                 modifier = Modifier.padding(top = 4.dp),
