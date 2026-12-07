@@ -74,8 +74,8 @@ android {
         applicationId = "com.w2018.frpmate"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
 
         // 仅支持 arm64-v8a（与 frp 内核编译目标一致）
         ndk { abiFilters += "arm64-v8a" }
