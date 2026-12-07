@@ -88,27 +88,7 @@ class MainActivity : ComponentActivity() {
                             )
                         )
                     }
-                    // 智能省电：电量 ≤25% 时询问是否进入极限省电（暂停 frp）
-                    while (true) {
-                        val now = System.currentTimeMillis()
-                        if (Prefs.tierAuto && Prefs.pendingTierPrompt &&
-                            now - Prefs.lastTierPromptAt > 6 * 3600_000L
-                        ) {
-                            Prefs.pendingTierPrompt = false
-                            Prefs.lastTierPromptAt = now
-                            Ui.askConfirm(
-                                ConfirmRequest(
-                                    title = "电量较低",
-                                    message = "当前电量已低于 25%。是否暂停 frp 以极致省电？停止后不会自动重连，插电或电量回到 30% 以上会自动恢复。",
-                                    confirmLabel = "暂停",
-                                    onConfirm = {
-                                        com.w2018.frpmate.core.PowerSaver.apply(ctx, 3)
-                                    },
-                                )
-                            )
-                        }
-                        kotlinx.coroutines.delay(3_000L)
-                    }
+
                 }
 
                 legal?.let { kind ->

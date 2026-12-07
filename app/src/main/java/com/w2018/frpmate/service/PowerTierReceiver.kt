@@ -28,10 +28,7 @@ class PowerTierReceiver : BroadcastReceiver() {
                 TierController.apply(ctx)
             }
             ACTION_ALARM_TICK -> {
-                if (Prefs.powerTier == 3 || AppState.saverPaused) {
-                    AlarmWatchdog.cancel(ctx)
-                    return
-                }
+
                 // 短暂唤醒 CPU，保证刷新/重连这一下能真正执行
                 runCatching {
                     ctx.getSystemService(android.os.PowerManager::class.java)?.let { pm ->
@@ -42,7 +39,7 @@ class PowerTierReceiver : BroadcastReceiver() {
                     }
                 }
                 AppState.refresh()
-                if (AppState.status.state == EngineState.STOPPED && Prefs.reconnect && !AppState.saverPaused) {
+                if (AppState.status.state == EngineState.STOPPED && Prefs.reconnect) {
                     FrpcService.requestStart(ctx)
                 }
                 AlarmWatchdog.schedule(ctx)

@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  *
  * 与设置项的对应关系：
  * - 前台常驻服务(keepAlive)：关 → START_NOT_STICKY + 静默通知渠道，允许系统回收
- * - 省电模式(powerSave)：刷新周期 1s → 3s，重连退避 12s → 30s，不统计流量
+ * - 智能省电：按电量自动三档，只改刷新/退避/采样频率，始终保持连接在线
  * - 断线自动重连(reconnect)：内核进入 error 后按退避重试
  * - 连接状态通知(notifyEnabled)：关 → 通知内容降级为最简
  * 另外每小时检查一次自动备份计划。
@@ -59,7 +59,7 @@ class FrpcService : Service() {
             failCount = 0
             giveUp = false
             lastRetryAt = 0L
-            if (!Prefs.reconnect || AppState.saverPaused || AppState.userStopped) return
+            if (!Prefs.reconnect || AppState.userStopped) return
             android.util.Log.i(TAG, "network changed: $reason")
             AppState.onNetworkChanged()
             wakeBriefly()
@@ -98,7 +98,7 @@ class FrpcService : Service() {
     private var failCount = 0
     private var giveUp = false
 
-    /** 当前省电档位的参数表（档一=常规，档二=均衡，档三=极限暂停）。 */
+    /** 当前省电档位的参数表（档一=常规，档二=均衡，档三=深度·全程保持连接）。 */
     private val spec: com.w2018.frpmate.core.TierSpec
         get() = com.w2018.frpmate.core.PowerTiers.of(Prefs.powerTier)
 
@@ -153,11 +153,7 @@ class FrpcService : Service() {
      */
     private val watchdog = object : Runnable {
         override fun run() {
-            // 极限省电（暂停）期间不复活，避免把刚停掉的连接又拉起来
-            if (Prefs.powerTier == 3 || AppState.saverPaused) {
-                handler.postDelayed(this, watchdogInterval)
-                return
-            }
+
             try {
                 lastHeartbeatAt = android.os.SystemClock.elapsedRealtime()
                 // ticker 卡死检测：超过 3 个周期没有 tick，重挂一次主循环
@@ -191,8 +187,7 @@ class FrpcService : Service() {
     private fun autoReconnectIfNeeded() {
         // 用户主动「一键全部停止」后，不再自动重连
         if (AppState.userStopped) return
-        // 极限省电（暂停）期间绝不自动重连
-        if (Prefs.powerTier == 3 || AppState.saverPaused) return
+
         val state = AppState.status.state
         // 「连接中」卡死：内核在跑但 20s 内没登录成功（AppState.timedOut=true），按退避重启一次
         if (AppState.timedOut) {
@@ -236,7 +231,6 @@ class FrpcService : Service() {
 
     /** 短暂持有 CPU 唤醒锁，确保重连/刷新那一瞬间 CPU 不休眠；到点自动释放，绝不长期持有。 */
     private fun wakeBriefly(ms: Long = 1000L) {
-        if (Prefs.powerTier == 3) return
         runCatching {
             val pm = getSystemService(android.os.PowerManager::class.java) ?: return
             val wl = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "frp2a:tick")
@@ -284,22 +278,12 @@ class FrpcService : Service() {
                 stopSelf()
             }
             else -> {
-                // 极限省电（暂停）期间被 START_STICKY 静默拉起（intent 为空）时不自动恢复；
-                // 用户点「恢复」会带 ACTION_START，需放行。
-                if (Prefs.powerTier == 3 && AppState.saverPaused && intent?.action == null) {
-                    Log.i(TAG, "onStartCommand: paused by power saver, not starting")
-                    stopSelf()
-                    return START_NOT_STICKY
-                }
+
                 // 用户主动启动：重置退避计数，允许重新自动重连
                 failCount = 0
                 giveUp = false
                 lastRetryAt = 0L
                 startInForeground()
-                AppState.saverPaused = false
-                // 手动恢复：仅在用户关掉了自动挡位时才强制定回档一；
-                // 自动挡位下必须交给电量判定，否则会在低电量时「手动启动→自动暂停」来回打架
-                if (!Prefs.tierAuto && Prefs.powerTier == 3) Prefs.powerTier = 1
                 wakeBriefly()
                 AppState.start()
                 AlarmWatchdog.schedule(this)
@@ -427,7 +411,5 @@ override fun onDestroy() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(i) else ctx.startService(i)
         }
 
-        /** 极限省电：暂停 frp 并停前台服务（与主动停止同一路径，但调用前已置 saverPaused）。 */
-        fun requestPause(ctx: android.content.Context) = requestStop(ctx)
     }
 }

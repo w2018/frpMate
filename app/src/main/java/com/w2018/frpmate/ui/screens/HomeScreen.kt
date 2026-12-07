@@ -166,8 +166,8 @@ fun HomeScreen(
                     Spacer(Modifier.weight(1f))
                     if (Prefs.tierAuto) {
                         val tier = Prefs.powerTier
-                        val tColor = when (tier) { 3 -> p.err; 2 -> p.warn; else -> p.ok }
-                        val tName = when (tier) { 3 -> "暂停"; 2 -> "均衡"; else -> "全速" }
+                        val tColor = when (tier) { 3 -> p.warn; 2 -> p.warn; else -> p.ok }
+                        val tName = when (tier) { 3 -> "深度"; 2 -> "均衡"; else -> "全速" }
                         Box(
                             Modifier
                                 .clip(RoundedCornerShape(50))
@@ -187,7 +187,6 @@ fun HomeScreen(
                 HeroDial(
                     running = runningCount,
                     starting = ConfigStore.servers.any { AppState.statusOf(it.id).state == EngineState.STARTING },
-                    paused = Prefs.powerTier == 3 && AppState.saverPaused,
                     onClick = {
                         // 只要有任何一台在运行或正在连接，这一下就是「立刻全部停止」
                         val anyActive = runningCount > 0 ||
@@ -391,7 +390,7 @@ private fun ServerRow(
 /** 首页大圆盘：连接成功时绿色圆环 + 环绕光弧/小圆点旋转（还原原型的 .big-btn 效果）。
  *  已连接显示「断开 / 已连接」，未连接显示「启动 / 未连接」；点按启动或断开全部已激活服务器。 */
 @Composable
-private fun HeroDial(running: Int, starting: Boolean, paused: Boolean, onClick: () -> Unit) {
+private fun HeroDial(running: Int, starting: Boolean, onClick: () -> Unit) {
     val p = LocalFrpPalette.current
     val connected = running > 0
     val animating = connected || starting
@@ -507,7 +506,6 @@ private fun HeroDial(running: Int, starting: Boolean, paused: Boolean, onClick: 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     PowerGlyph(
                         color = when {
-                            paused -> p.err
                             connected -> p.ok
                             starting -> p.warn
                             else -> p.accent
@@ -519,7 +517,6 @@ private fun HeroDial(running: Int, starting: Boolean, paused: Boolean, onClick: 
                         when {
                             connected -> if (running > 1) "已连接 · $running 台" else "已连接"
                             starting -> "连接中…"
-                            paused -> "已暂停（省电）"
                             else -> "未连接"
                         },
                         fontSize = 12.sp,

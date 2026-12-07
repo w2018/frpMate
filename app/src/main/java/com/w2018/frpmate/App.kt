@@ -31,8 +31,6 @@ class App : Application() {
             val bi = registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
             bi?.let { com.w2018.frpmate.core.TierController.onBatteryChanged(this, it) }
         }
-        // 若上次是「档三暂停」状态，进程重建后继续用轻量轮询盯电量，插电即可自动回档
-        runCatching { com.w2018.frpmate.core.TierController.watchIfPaused(this) }
         // 记录应用是否在前台：省电模式后台时进一步拉长刷新周期，压低 CPU 占用
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var started = 0

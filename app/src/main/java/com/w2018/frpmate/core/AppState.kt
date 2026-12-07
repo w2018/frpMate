@@ -49,8 +49,6 @@ object AppState {
     var kernel by mutableStateOf(Kernel.of(ConfigStore.active()?.kernelVersion))
         private set
 
-    var saverPaused by mutableStateOf(false)
-        internal set
 
     /** 用户主动「一键全部停止」后置 true：暂停看门狗/自动重连/退避拉起，直到用户再次手动启动。 */
     var userStopped by mutableStateOf(false)
@@ -276,7 +274,6 @@ object AppState {
 
     /** 启动全部「已激活」的服务器。 */
     fun startAll() {
-        saverPaused = false
         ConfigStore.servers.filter { it.enabled }.forEach { startServer(it) }
     }
 
@@ -290,7 +287,6 @@ object AppState {
         retryAt.clear()
         failCount.clear()
         startAtMap.clear()
-        saverPaused = false
         val ids = (statusMap.keys + ConfigStore.servers.map { it.id }).toSet()
         statusMap = statusMap + ids.associateWith { EngineStatus.stopped() }
         timeouts = emptyMap()
@@ -306,18 +302,6 @@ object AppState {
     /** 兼容旧调用：停止全部。 */
     fun stop() = stopAll()
 
-    /** 智能省电·极限档：暂停所有实例（保留 paused 标记，不做自动重连）。 */
-    fun suspendAll() {
-        saverPaused = true
-        stopAll()
-    }
-
-    /** 从暂停恢复：重新启动所有已激活服务器。 */
-    fun resumeAll() {
-        if (!saverPaused) return
-        saverPaused = false
-        startAll()
-    }
 
     // ---------------- 刷新 ----------------
 
@@ -363,7 +347,6 @@ object AppState {
     fun maintain() {
         refresh()
         if (userStopped) return // 用户主动停止后不再自动拉起
-        if (saverPaused) return
         val now = System.currentTimeMillis()
         ConfigStore.servers.filter { it.enabled }.forEach { s ->
             val st = statusOf(s.id)
@@ -422,7 +405,7 @@ object AppState {
     fun onNetworkChanged() {
         failCount.clear()
         retryAt.clear()
-        if (userStopped || saverPaused) return
+        if (userStopped) return
         ConfigStore.servers.filter { it.enabled }.forEach { s ->
             if (isConnected(statusOf(s.id))) return@forEach
             if (isRunning(s.id)) restartServer(s) else startServer(s)

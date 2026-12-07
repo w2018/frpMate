@@ -147,8 +147,8 @@ object Notifications {
             }
         }
 
-        // 逐台一行：档二最多 3 行，档三只留摘要
-        val perServer = if (t >= 3) emptyList() else servers.map { s ->
+        // 逐台一行：档二/档三最多 3 行（始终保持在线，不隐藏连接信息）
+        val perServer = servers.map { s ->
             val who = if (Prefs.notifyShowServer) "${s.name} · ${s.addr}" else s.addr
             val st = when {
                 s.connected && s.totalProxies > 0 && Prefs.notifyShowProxies -> "已连接 · 代理 ${s.onlineProxies}/${s.totalProxies}"
@@ -167,10 +167,7 @@ object Notifications {
         val lines = ArrayList<String>()
         lines += perServer
         lines += extra
-        if (t >= 3) {
-            if (Prefs.notifyShowServer && firstServer != null) lines += "服务器  ${firstServer.name}"
-            lines += "⚡ 智能省电 3 级 · 已暂停后台刷新"
-        }
+        if (t >= 3) lines += "⚡ 深度省电 · 保持连接"
         val summary = buildString {
             append(stateText)
             if (servers.isNotEmpty()) append(" · ${servers.size} 台")

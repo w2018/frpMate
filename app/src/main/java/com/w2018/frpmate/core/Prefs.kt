@@ -111,15 +111,6 @@ object Prefs {
         get() = b("tier_auto", false).value
         set(v) { b("tier_auto", false).value = v; sp.edit().putBoolean("tier_auto", v).apply() }
 
-    /** 待用户确认「进入极限省电（暂停 frp）」。 */
-    var pendingTierPrompt: Boolean
-        get() = b("pending_tier_prompt", false).value
-        set(v) { b("pending_tier_prompt", false).value = v; sp.edit().putBoolean("pending_tier_prompt", v).apply() }
-
-    /** 上次弹「进入极限」确认的时间，防骚扰。 */
-    var lastTierPromptAt: Long
-        get() = l("last_tier_prompt_at", 0L).value
-        set(v) { l("last_tier_prompt_at", 0L).value = v; sp.edit().putLong("last_tier_prompt_at", v).apply() }
 
     /** 兼容旧读取点：省电语义 = 智能省电已开启。 */
     val powerSave: Boolean get() = tierAuto
